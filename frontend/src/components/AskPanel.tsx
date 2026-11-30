@@ -1,22 +1,24 @@
 import { useState } from 'react'
-import { askQuestion } from '../api/rag'
+import { askQuestionStream, type Language } from '../api/rag'
+import LanguageSwitcher from './LanguageSwitcher'
 
 function AskPanel() {
     const [query, setQuery] = useState('')
     const [answer, setAnswer] = useState('')
+    const [language, setLanguage] = useState<Language>('en')
     const [isLoading, setIsLoading] = useState(false)
     const [error, setError] = useState('')
 
-    const handleAsk = async () => {
+    const handleAskStream = async () => {
         if (query.trim() === '') return
         setError('')
+        setAnswer('')
         setIsLoading(true)
 
         try {
-            const data = await askQuestion({ query: query })
-            setAnswer(data.answer)
+            await askQuestionStream({ query: query, language: language }, (text: string) => setAnswer((prev) => prev + text))
         } catch (err) {
-            setError("An error occured while generating RAG answer")
+            setError(`An error occured while generating RAG answer. ${err}`)
         } finally {
             setIsLoading(false)
         }
@@ -24,6 +26,7 @@ function AskPanel() {
 
     return (
         <div className="ask-panel">
+            <LanguageSwitcher value={language} onChange={setLanguage} />
             <textarea
                 id="queryTextarea"
                 onChange={(e) => { setQuery(e.target.value) }}
@@ -34,7 +37,7 @@ function AskPanel() {
                 : (<div></div>)
             }
             <button
-                onClick={handleAsk}
+                onClick={handleAskStream}
                 disabled={isLoading || !query}
             >Ask
             </button>
