@@ -3,24 +3,23 @@ import { askQuestionStream, type Language } from '../api/rag'
 import LanguageSwitcher from './LanguageSwitcher'
 
 function AskPanel() {
+
+    type AskStatus = { phase: 'idle' } | { phase: 'loading' } | { phase: 'error'; message: string } | { phase: 'done' }
+
     const [query, setQuery] = useState('')
     const [answer, setAnswer] = useState('')
     const [language, setLanguage] = useState<Language>('en')
-    const [isLoading, setIsLoading] = useState(false)
-    const [error, setError] = useState('')
+    const [status, setStatus] = useState<AskStatus>({ phase: 'idle' })
 
     const handleAskStream = async () => {
         if (query.trim() === '') return
-        setError('')
         setAnswer('')
-        setIsLoading(true)
-
+        setStatus({ phase: 'loading' })
         try {
             await askQuestionStream({ query: query, language: language }, (text: string) => setAnswer((prev) => prev + text))
+            setStatus({ phase: 'done' })
         } catch (err) {
-            setError(`An error occured while generating RAG answer. ${err}`)
-        } finally {
-            setIsLoading(false)
+            setStatus({ phase: 'error', message: `An error occured while generating RAG answer. ${err}` })
         }
     }
 
@@ -32,16 +31,16 @@ function AskPanel() {
                 onChange={(e) => { setQuery(e.target.value) }}
                 value={query}
             />
-            {isLoading
+            {status.phase === 'loading'
                 ? (<div className="status">Generating RAG answer....</div>)
                 : (<div></div>)
             }
             <button
                 onClick={handleAskStream}
-                disabled={isLoading || !query}
+                disabled={status.phase === 'loading' || !query}
             >Ask
             </button>
-            {error && <div className="error">{error}</div>}
+            {status.phase === 'error' && <div className="error">{status.message}</div>}
             <textarea readOnly value={answer} placeholder="No answer yet." />
         </div>
     )
