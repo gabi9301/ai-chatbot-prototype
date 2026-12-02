@@ -60,3 +60,33 @@ def test_ask_stream_error(monkeypatch):
     response = client.post("/ask/stream", json={"query":"What is your stream answer?", "language":"en", "k" : 3})
     error = {"type": "error", "detail": t("en", "ai_unavailable")}
     assert response.text == f"data: {json.dumps(error)}\n\n"
+
+def test_get_documents_returns_list(monkeypatch):
+    fake_list_documents = MagicMock(return_value=[])
+    monkeypatch.setattr(rag.crud, "list_documents", fake_list_documents)
+    response = client.get("/documents")
+    assert response.status_code == 200
+    assert response.json() == []
+    fake_list_documents.assert_called_once()
+
+def test_get_documents_uses_default_params(monkeypatch):
+    fake_list_documents = MagicMock(return_value=[])
+    monkeypatch.setattr(rag.crud, "list_documents", fake_list_documents)
+    client.get("/documents")
+    fake_list_documents.assert_called_once_with(ANY, skip = 0, limit = 50)
+
+def test_get_documents_passes_query_params(monkeypatch):
+    fake_list_documents = MagicMock(return_value=[])
+    monkeypatch.setattr(rag.crud, "list_documents", fake_list_documents)
+    client.get("/documents?skip=5&limit=10")
+    fake_list_documents.assert_called_once_with(ANY, skip = 5, limit = 10)
+
+def test_get_documents_rejects_bad_params():
+    response_1 =client.get("/documents?limit=101")
+    response_2 = client.get("/documents?limit=0")
+    response_3 = client.get("/documents?skip=-1")
+    assert response_1.status_code == response_2.status_code == response_3.status_code == 422
+
+def test_get_documents_includes_limit_boundary_param():
+    response = client.get("/documents?limit=100")
+    assert response.status_code == 200

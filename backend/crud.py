@@ -46,11 +46,14 @@ def get_messages(db: Session, conversation_id: int) -> list[MessageRead]:
     messages = db.scalars(stmt).all()
     return [MessageRead.model_validate(m) for m in messages]
 
-def list_conversations(db: Session) -> list[ConversationRead]:
+def list_conversations(db: Session, skip: int = 0, 
+    limit: int = 50) -> list[ConversationRead]:
     stmt = (
         select(Conversation)
         .where(Conversation.deleted_at.is_(None))
-        .order_by(Conversation.created_at.desc())
+        .order_by(Conversation.created_at.desc(), Conversation.id.desc())
+        .offset(skip)
+        .limit(limit)
     )
     conversations = db.scalars(stmt).all()
     return [ConversationRead.model_validate(c) for c in conversations]
@@ -102,3 +105,17 @@ def search_similar_chunks(
     )
     chunks = db.execute(stmt).scalars().all()
     return [ChunkRead.model_validate(chunk) for chunk in chunks]
+
+def list_documents(
+    db: Session, 
+    skip: int = 0, 
+    limit: int = 50
+) -> list[DocumentRead]:
+    stmt = (
+        select(Document)
+        .order_by(Document.created_at.desc(), Document.id.desc())
+        .offset(skip)
+        .limit(limit)
+    )
+    documents = db.execute(stmt).scalars().all()
+    return [DocumentRead.model_validate(document) for document in documents]

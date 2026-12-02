@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Query
 from fastapi.responses import StreamingResponse
 from sqlalchemy.orm import Session
 import anthropic
@@ -8,6 +8,7 @@ from database import get_db
 from schemas import IngestRequest, DocumentRead, AskRequest, AskResponse
 from services.ingest import ingest_document
 from services.generation import answer_question, stream_answer
+import crud
 
 router = APIRouter()
 
@@ -48,3 +49,11 @@ def ask_stream(request: AskRequest, db: Session = Depends(get_db)):
             error = {"type": "error", "detail": t(request.language, "ai_unavailable")}
             yield f"data: {json.dumps(error)}\n\n"
     return StreamingResponse(event_stream(), media_type="text/event-stream")
+
+@router.get("/documents", response_model=list[DocumentRead])
+def get_documents(
+    skip: int = Query(0, ge=0),
+    limit: int = Query(50, ge=1, le=100),
+    db: Session = Depends(get_db),
+):
+    return crud.list_documents(db, skip=skip, limit=limit)
