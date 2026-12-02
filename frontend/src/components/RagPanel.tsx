@@ -1,4 +1,5 @@
 import AskPanel from './AskPanel'
+import DocumentListPanel from './DocumentListPanel'
 import IngestPanel from './IngestPanel'
 
 function RagPanel() {
@@ -6,7 +7,7 @@ function RagPanel() {
         <div className="rag-workspace">
             <IngestPanel />
             <AskPanel />
-
+            <DocumentListPanel />
         </div>
     )
 }

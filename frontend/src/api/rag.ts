@@ -82,3 +82,8 @@ export async function askQuestionStream(request: AskRequest, onDelta: (text: str
     }
 }
 
+export async function listDocuments(): Promise<DocumentRead[]> {
+    const paramsString = new URLSearchParams({ skip: "0", limit: "50" }).toString()
+    const data = await apiFetch<DocumentRead[]>(`/documents?${paramsString}`)
+    return data
+}
