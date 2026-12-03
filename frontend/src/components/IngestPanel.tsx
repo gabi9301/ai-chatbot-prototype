@@ -1,8 +1,10 @@
 import { useState, useRef, type ChangeEvent } from 'react'
 import { ingestDocument } from '../api/rag'
 
-function IngestPanel() {
+type IngestPanelProps = { onIngested: () => void }
+function IngestPanel({ onIngested }: IngestPanelProps) {
     const [content, setContent] = useState('')
+    const [source, setSource] = useState('')
     const [isLoading, setIsLoading] = useState(false)
     const [error, setError] = useState('')
     const [ingestDocId, setIngestDocId] = useState<number | null>(null)
@@ -28,6 +30,7 @@ function IngestPanel() {
             if (text.trim() === '') return
             setError('')
             setContent(text)
+            setSource(selected.name)
         } catch (err) {
             setError("An error occured while extracting texts from file")
         }
@@ -39,14 +42,16 @@ function IngestPanel() {
         setIsLoading(true)
 
         try {
-            const data = await ingestDocument({ content: content })
+            const data = await ingestDocument({ content, ...(source.trim() && { source: source.trim() }) })
             setIngestDocId(data.id)
+            onIngested()
         } catch (err) {
             setError("An error occured while ingesting document")
         } finally {
             setIsLoading(false)
         }
         setContent('')
+        setSource('')
 
         if (fileRef.current) {
             fileRef.current.value = '';
@@ -62,6 +67,7 @@ function IngestPanel() {
                 onChange={handleFileChange}
                 disabled={isLoading}
             />
+            <input type='text' value={source} onChange={(e) => setSource(e.target.value)} placeholder="Source (optional)" />
             <textarea
                 id="ingestTextarea"
                 readOnly={true}

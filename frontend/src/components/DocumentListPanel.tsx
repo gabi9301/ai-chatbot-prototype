@@ -1,31 +1,9 @@
-import { useState, useEffect } from 'react'
-import { listDocuments, type DocumentRead } from '../api/rag'
+import { type DocumentRead } from '../api/rag'
+import type { ListStatus } from './DocumentsSection'
 
-function DocumentListPanel() {
-    type ListStatus =
-        { phase: 'idle' }
-        | { phase: 'loading' }
-        | { phase: 'error'; message: string }
-        | { phase: 'done' }
+type DocumentListPanelProps = { documents: DocumentRead[]; status: ListStatus }
 
-    const [documents, setDocuments] = useState<DocumentRead[]>([])
-    const [status, setStatus] = useState<ListStatus>({ phase: 'idle' })
-
-    const loadList = async () => {
-        setStatus({ phase: 'loading' })
-        try {
-            const docList: DocumentRead[] = await listDocuments()
-            setDocuments(docList)
-            setStatus({ phase: 'done' })
-        } catch (err) {
-            setStatus({ phase: 'error', message: `An error occured while fetching documents. ${err}` })
-        }
-    }
-
-    useEffect(() => {
-        loadList()
-    }, [])
-
+function DocumentListPanel({ documents, status }: DocumentListPanelProps) {
     return (<div className="document-list-panel">
         {status.phase === 'loading'
             ? (<div>Loading documents...</div>)
